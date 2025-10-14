@@ -49,7 +49,7 @@ It works fully **offline** (local display only). When Wi-Fi and a ThingSpeak **W
 | Config button   | GPIO **9** (BOOT) |
 
 <p align="center">
-  <img src="docs/WaterFlowSensor_schematic.png" title="WaterFlowSensor Schematic" width="350">
+  <img src="docs/WaterFlowSensor_schematic.png" title="WaterFlowSensor Schematic" width="450">
 </p>
 
 ## Software Requirements
