@@ -48,6 +48,10 @@ It works fully **offline** (local display only). When Wi-Fi and a ThingSpeak **W
 | Flow signal     | GPIO **2**  |
 | Config button   | GPIO **9** (BOOT) |
 
+<p align="center">
+  <img src="docs/WaterFlowSensor_schematic.png" title="WaterFlowSensor Schematic">
+</p>
+
 ## Software Requirements
 ### Arduino IDE & Board Package
 1. **Arduino IDE** (2.x recommended).  
