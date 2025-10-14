@@ -1,4 +1,4 @@
-# SensorFlow – Water Flow Meter (ESP32-C3 + OLED + ThingSpeak)
+# SensorFlow – Water Flow Meter
 
 ## Overview
 This project turns a **Seeed XIAO ESP32-C3** into a portable water-flow meter with an **OLED display** and optional **ThingSpeak** upload.  
