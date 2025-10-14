@@ -107,13 +107,13 @@ Then:
 > The portal is **non-blocking**. Measurements and screen updates continue while it’s open. The top-left badge `C` remains visible while the portal is running.
 
 ## Normal Operation
-- The display shows:
+The display shows:
 - **Total** volume (liters) centered in large font.
 - **Flow** (L/min) at the bottom.
 - **Top-right circle** shows Wi-Fi state:
-- empty: offline
-- blinking: trying to reconnect
-- filled: connected
+-   empty: offline
+-   blinking: trying to reconnect
+-   filled: connected
 
 - **Top-left badges**:
 - `C`: configuration portal running
