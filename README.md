@@ -1,193 +1,205 @@
-# SensorFlow – Water Flow Meter
+SensorFlow – Water Flow Meter (v2)
+Overview
 
-## Overview
-This project turns a **Seeed XIAO ESP32-C3** into a portable water-flow meter with an **OLED display** and optional **ThingSpeak** upload.  
-It works fully **offline** (local display only). When Wi-Fi and a ThingSpeak **Write API Key** are configured, it periodically uploads:
+This project turns a Seeed XIAO ESP32-C3 into a portable water-flow meter with a 128×64 OLED and periodic uploads to ThingSpeak.
 
-- **Field 1**: Total volume (liters)  
-- **Field 2**: Flow rate (L/min)
+Works offline (local display only) if Wi-Fi or the ThingSpeak key is missing.
 
-## Features
-- **Flow sensor pulse input** → live **L/min** and cumulative **liters**.
-- **OLED UI (128×64, I²C)** with:
-- Title + large total volume, and current flow rate.
-- **Top-right circle** network indicator:
-  - empty = offline
-  - blinking = reconnecting
-  - filled = connected
+Works online as soon as Wi-Fi is available and a valid Write API Key is stored via the serial console.
 
-- **Top-left badges**:
-  - `C` when the configuration portal is running
-  - `T` only if the ThingSpeak key is **missing**
+Multiple stations share one ThingSpeak channel: each station writes its total volume (L) into its own field (1–8).
 
-- **WiFiManager captive portal** (non-blocking):
-- SSID: `SensorFlow-Setup`, password: `configureme`
-- Lets you enter the **ThingSpeak Write API Key** (stored in NVS)
-- **BOOT button (GPIO 9)** actions after power-up:
-- Hold **≥ 3 s** → open the configuration portal
-- Hold **≥ 8 s** → factory reset (erase saved Wi-Fi + ThingSpeak key)
+Features
 
-## Hardware
-- **MCU**: Seeed **XIAO ESP32-C3**
-- **Display**: SSD1306 128×64 OLED over **I²C**
-- SDA → **GPIO 6**
-- SCL → **GPIO 7**
-- Address `0x3C`
-- **Flow sensor**: open-collector / hall effect type
-- Signal output → **GPIO 2**
-- `USE_PULLUP = true` (internal pull-up enabled)
-- **Button**: on-board **BOOT** button (GPIO 9) is used for configuration
+Hall/open-collector flow sensor → live flow rate (L/min) and cumulative volume (L).
 
-> Power the flow sensor as specified by its datasheet (typically 5 V or 3.3 V) and connect **GNDs** together.
+OLED UI (I²C 128×64):
 
-## Pinout Summary
-| Function        | Pin         |
-|-----------------|-------------|
-| OLED SDA        | GPIO **6**  |
-| OLED SCL        | GPIO **7**  |
-| Flow signal     | GPIO **2**  |
-| Config button   | GPIO **9** (BOOT) |
+Top: STATION N
 
-<p align="center">
-  <img src="docs/WaterFlowSensor_schematic.png" title="WaterFlowSensor Schematic" width="450">
-</p>
+Center: large total volume (XX.XX L)
 
-## Software Requirements
-### Arduino IDE & Board Package
-1. **Arduino IDE** (2.x recommended).  
-2. Install **ESP32** core by Espressif:  
- - File → Preferences → *Additional Boards Manager URLs*:
-   ```
-   https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
-   ```
- - Tools → Board → Boards Manager… → search **esp32** → Install.
+Bottom: flow rate (Debit X.X L/min)
 
-3. Select board: **Seeed XIAO ESP32C3**  
- (Tools → Board → esp32 → *XIAO_ESP32C3*)
+Top-right circular network indicator:
 
-### Libraries (Install via Library Manager)
-- **Adafruit GFX Library**
-- **Adafruit SSD1306**
-- **Adafruit BusIO** (dependency)
-- **WiFiManager** (tzapu + @khoih-prog variant used by ESP32 core)
-- **ThingSpeak**
-- **Preferences** is included with ESP32 core (no extra install)
+empty = offline
 
-## Build & Flash
-1. Open the provided `.ino` in Arduino IDE.  
-2. Tools → select the correct **Port** and **Board** = *XIAO_ESP32C3*.  
-3. Click **Upload**.
+blinking = reconnecting
 
-If compilation fails, ensure all libraries above are installed and the board package is **ESP32 core 3.3.0** (or a recent 3.x).
+filled = connected
 
-## ThingSpeak Setup
-1. Create a **ThingSpeak Channel**.
-2. Add (or confirm) fields:
- - **Field 1**: *Total liters*
- - **Field 2**: *Flow rate (L/min)*
-3. Copy the **Write API Key**.
-4. You will enter this key in the device’s config portal (see below).
+Top-left badge: T shows when the ThingSpeak key is missing
 
-## First Run & Configuration
-### On-screen behavior
-- On boot, the device shows **“WaterFlowSensor”** then **“Initialisation…”**.
-- If you open the portal, a **full-screen “MODE CONFIG”** message appears for ~5 s:  
-shows SSID `SensorFlow-Setup` and the portal URL `192.168.4.1`.
+Serial commands for station ID and key management.
 
-### Open the config portal (two ways)
-- **Press & hold BOOT (GPIO 9) ≥ 3 s** shortly after power-up.  
-The device starts an access point:
-- SSID: `SensorFlow-Setup`
-- Password: `configureme`
-- Or via **Serial Monitor** (`115200` baud), send character **`C`**.
+Automatic upload to ThingSpeak every 20 s.
 
-Then:
-1. Connect your phone/PC to **SensorFlow-Setup**.  
-2. A captive page should appear; if not, browse to `http://192.168.4.1`.  
-3. Select your Wi-Fi, enter password.  
-4. In the custom field **“ThingSpeak WRITE API Key”**, paste your key.  
-5. Save → the device stores settings in NVS and resumes operation.
+Hardware
+Part	Notes
+MCU	Seeed XIAO ESP32-C3
+OLED SSD1306 128×64 (I²C)	SDA → GPIO 6, SCL → GPIO 7, addr 0x3C
+Flow sensor (open-collector / Hall)	Signal → GPIO 2, INPUT_PULLUP enabled
+Power	Power the sensor per its datasheet (3.3 V or 5 V). Common GND with the MCU is required.
+Software Requirements
+Arduino IDE
 
-> The portal is **non-blocking**. Measurements and screen updates continue while it’s open. The top-left badge `C` remains visible while the portal is running.
+Arduino IDE 2.x recommended
 
-## Normal Operation
-The display shows:
-- **Total** volume (liters) centered in large font.
-- **Flow** (L/min) at the bottom.
-- **Top-right circle** shows Wi-Fi state:
--   empty: offline
--   blinking: trying to reconnect
--   filled: connected
+ESP32 core (Espressif):
 
-- **Top-left badges**:
-- `C`: configuration portal running
-- `T`: no ThingSpeak key set  
-  (hidden when a key is present)
+File → Preferences → Additional Boards Manager URLs
 
-### Cloud upload
-- If **Wi-Fi is connected** and a **ThingSpeak Write API Key** is set, the device posts **every 20 s**:
-- Field 1 → total liters
-- Field 2 → flow (L/min)
-
-## Calibration
-The constant `CALIBRATION_K` converts pulse rate to L/min:
-```
-flowLpm = pulsesPerSecond / CALIBRATION_K
-```
-
-Typical values:
-| Sensor model | Pulses per second @ 1 L/min | `CALIBRATION_K` |
-|--------------|------------------------------|------------------|
-| YF-S201      | 7.5                          | 7.5              |
-| YF-S401      | 4.5                          | 4.5              |
-| YF-S402      | 6.6                          | 6.6              |
-| FS300A       | 5.5                          | 5.5              |
-
-Adjust `CALIBRATION_K` in the code to match your sensor and verify with a measured volume.
-
-## Button & Serial Shortcuts
-### BOOT (GPIO 9)
-- **Hold ≥ 3 s** → start config portal (keeps existing Wi-Fi if you don’t save changes)
-- **Hold ≥ 8 s** → **factory reset** (erases saved Wi-Fi + ThingSpeak key) and reboots
-
-> Press after the sketch has started (avoid holding it during power-up to not enter bootloader mode).
-
-### Serial commands (115200 baud)
-- `C` → start config portal
-- `W` → erase saved Wi-Fi, then reboot
-- `K` → erase ThingSpeak key (keep Wi-Fi)
-- `F` → full factory reset (Wi-Fi + ThingSpeak key), then reboot
-
-## Configuration Reference
-- **Config AP SSID**: `SensorFlow-Setup`  
-- **Config AP Password**: `configureme`  
-- **Portal timeout**: `CONFIG_PORTAL_TIMEOUT_SEC = 180` s  
-- **ThingSpeak period**: `THINGSPEAK_PERIOD_MS = 20000` ms
-
-You can edit these at the top of the sketch.
-
-## Troubleshooting
-- **Portal doesn’t show up**: connect manually to `SensorFlow-Setup` and open `http://192.168.4.1`. Some phones require turning off cellular data to prefer captive portals.
-- **No Wi-Fi icon filled**: device is offline. Check credentials or network availability.
-- **Badge `T` visible**: enter the ThingSpeak **Write API Key** in the portal.
-- **No OLED output**: confirm wiring (SDA=6, SCL=7) and I²C address `0x3C`. Make sure the display is 128×64 SSD1306.
-- **Flow always zero**: verify the sensor output goes to **GPIO 2**, and `USE_PULLUP = true` if the sensor is open-collector.
-
-## Safety & Notes
-- The config portal is **non-blocking**; the device remains usable during setup.  
-- The ThingSpeak key is stored in **NVS** (Preferences). Use `K` or 8 s BOOT hold to clear it.
-- No default ThingSpeak key is embedded in this build.
-
-## License
-CC-BY-SA GPLv3
-
-## Acknowledgments
-- Espressif **ESP32 Arduino Core**
-- **WiFiManager** for captive portal
-- **ThingSpeak** client library
-- **Adafruit GFX / SSD1306** libraries
-
-- The `.ino` sketch (from your repository)
+https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
 
 
+Tools → Board → Boards Manager… → search esp32 → Install
 
+Select board: Tools → Board → esp32 → Seeed XIAO ESP32C3
+
+Libraries (Library Manager)
+
+Adafruit GFX Library
+
+Adafruit SSD1306
+
+Adafruit BusIO (dependency)
+
+ThingSpeak
+
+Preferences (bundled with ESP32 core)
+
+Build & Flash
+
+Open the .ino in Arduino IDE.
+
+Select the correct Port and Board (Seeed XIAO ESP32C3).
+
+Click Upload.
+
+If compilation fails, ensure the libraries above are installed and you’re on a recent ESP32 3.x core.
+
+Configuration
+1) Wi-Fi (fixed in code)
+
+Edit these lines if needed:
+
+#define WIFI_SSID     "OLF"
+#define WIFI_PASSWORD "WEDOIT2025"
+
+
+The device connects at boot and retries every 5 s if disconnected.
+
+2) ThingSpeak channel & fields
+
+Shared channel (in code):
+
+#define CHANNEL_ID 3114959
+
+
+Each station writes its total liters to its own field (1..8).
+
+Upload period:
+
+#define THINGSPEAK_PERIOD_MS 20000UL
+
+3) Serial console (115200 baud)
+
+Available commands:
+
+Command	Description
+SETKEY <key>	Save the ThingSpeak Write API Key
+SETID <n>	Set station ID (and hence the Field) with n in 1..8
+GETID	Print current station ID
+K	Erase the stored ThingSpeak key
+WIFI	Print Wi-Fi status and IP
+SEND	Force an immediate ThingSpeak upload
+
+Examples
+
+SETKEY ABCDEFGHIJKLMNOP1234567890ABCD
+SETID 3
+GETID
+SEND
+
+Display Behavior
+
+Line 1: STATION N
+
+Line 2 (large): total volume, %.2f L
+
+Bottom: flow rate, Debit %.1f L/min
+
+Top-right circle: Wi-Fi status (empty / blinking / filled)
+
+Top-left T: ThingSpeak key missing
+
+Data Model (ThingSpeak)
+
+Field N (1..8): Total volume (L) of Station N
+
+Flow rate is displayed locally but not uploaded in this version.
+
+Calibration
+
+Pulse-to-flow conversion:
+
+flowLpm = pulsesPerSec / CALIBRATION_K;   // default 7.5
+
+
+Reference values:
+
+Sensor model	Pulses/s @ 1 L/min	CALIBRATION_K
+YF-S201	7.5	7.5
+YF-S401	4.5	4.5
+YF-S402	6.6	6.6
+FS300A	5.5	5.5
+
+Tip: Validate by measuring a known volume and adjusting CALIBRATION_K.
+
+Persistence (NVS)
+
+Stored under the app namespace:
+
+tskey – ThingSpeak Write API Key
+
+station_id – Station ID (clamped to 1..8)
+
+Key Constants (for reference)
+// Pins (XIAO ESP32-C3)
+const int SDA_PIN = 6, SCL_PIN = 7;   // OLED I²C
+const int FLOW_PIN = 2;               // Flow sensor (INPUT_PULLUP)
+
+// Measurement
+const float    CALIBRATION_K       = 7.5;
+const uint32_t SAMPLE_PERIOD_MS    = 1000;
+
+// ThingSpeak
+#define CHANNEL_ID               3114959
+#define THINGSPEAK_PERIOD_MS     20000UL
+#define MAX_TS_FIELDS            8
+
+Troubleshooting
+Symptom	Likely Cause	Fix
+No OLED output	Wrong I²C wiring or address	Use SDA=6, SCL=7, address 0x3C
+Wi-Fi stays offline	Wrong SSID/password	Edit WIFI_SSID, WIFI_PASSWORD in code
+T badge on screen	Missing ThingSpeak key	Run SETKEY <key> over serial
+HTTP code ≠ 200	Wrong key or channel access	Verify the Write API Key and CHANNEL_ID
+Flow/total stuck at 0	Sensor not powered/wired	Confirm sensor power and signal on GPIO 2 (with pull-up)
+Safety & Notes
+
+Share GND between the flow sensor and the MCU.
+
+Some flow sensors are 5 V devices: check that the signal is open-collector and safe for the ESP32-C3 input with pull-up to 3.3 V.
+
+License
+
+CC-BY-SA / GPLv3
+
+Acknowledgments
+
+Espressif ESP32 Arduino Core
+
+ThingSpeak client library
+
+Adafruit GFX / SSD1306 libraries
